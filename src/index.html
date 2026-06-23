@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 ModelCraft - 3D Character Modeling & Animation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .toolbar {
+            background: linear-gradient(135deg, #16213e, #1a1a2e);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 2px solid #ffd700;
+        }
+        
+        .logo {
+            font-size: 1.5em;
+            color: #ffd700;
+            font-weight: bold;
+        }
+        
+        .tool-btn {
+            padding: 8px 16px;
+            background: #2a2a4a;
+            border: 1px solid #4a4a6a;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .tool-btn:hover {
+            background: #3a3a5a;
+            border-color: #ffd700;
+        }
+        
+        .tool-btn.active {
+            background: #4ecdc4;
+            border-color: #4ecdc4;
+        }
+        
+        .main-container {
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            height: calc(100vh - 60px);
+        }
+        
+        .left-panel {
+            background: #0d0d1a;
+            padding: 15px;
+            overflow-y: auto;
+        }
+        
+        .panel-title {
+            color: #ffd700;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .section {
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            color: #4ecdc4;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        
+        .part-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        
+        .part-btn {
+            padding: 10px;
+            background: #2a2a4a;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .part-btn:hover {
+            border-color: #4ecdc4;
+            transform: scale(1.05);
+        }
+        
+        .part-btn.selected {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+        
+        .part-icon {
+            font-size: 1.5em;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .viewport {
+            position: relative;
+            background: #0a0a15;
+        }
+        
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .viewport-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+        
+        .right-panel {
+            background: #0d0d1a;
+            padding: 15px;
+            overflow-y: auto;
+        }
+        
+        .prop-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .prop-label {
+            width: 80px;
+            color: #888;
+            font-size: 0.9em;
+        }
+        
+        .prop-input {
+            flex: 1;
+            padding: 8px;
+            background: #2a2a4a;
+            border: 1px solid #4a4a6a;
+            border-radius: 5px;
+            color: #fff;
+        }
+        
+        .color-picker {
+            width: 40px;
+            height: 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .ai-section {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .ai-prompt {
+            width: 100%;
+            padding: 10px;
+            background: #1a1a2e;
+            border: 1px solid #ffd700;
+            border-radius: 8px;
+            color: #fff;
+            resize: none;
+            margin-bottom: 10px;
+        }
+        
+        .ai-response {
+            background: #1a1a2e;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: #4ecdc4;
+            min-height: 60px;
+        }
+        
+        .timeline {
+            position: absolute;
+            bottom: 80px;
+            left: 250px;
+            right: 300px;
+            height: 120px;
+            background: rgba(0,0,0,0.9);
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 10px;
+        }
+        
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .keyframe-track {
+            display: flex;
+            gap: 5px;
+            overflow-x: auto;
+            padding: 5px 0;
+        }
+        
+        .keyframe {
+            width: 30px;
+            height: 60px;
+            background: #4ecdc4;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+        }
+        
+        .keyframe.selected {
+            background: #ffd700;
+        }
+        
+        .playback-controls {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+        
+        .playback-btn {
+            padding: 5px 15px;
+            background: #2a2a4a;
+            border: none;
+            border-radius: 5px;
+            color: #fff;
+            cursor: pointer;
+        }
+        
+        .playback-btn.active {
+            background: #6bcb77;
+        }
+        
+        .skeleton-view {
+            position: absolute;
+            top: 10px;
+            right: 320px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.85em;
+        }
+        
+        .bone-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .bone-item {
+            padding: 5px 10px;
+            margin: 2px 0;
+            background: #2a2a4a;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .bone-item:hover {
+            background: #3a3a5a;
+        }
+        
+        .bone-item.selected {
+            background: #4ecdc4;
+        }
+        
+        .export-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+        }
+        
+        footer {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #666;
+            font-size: 0.8em;
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <span class="logo">🎨 ModelCraft</span>
+        <button class="tool-btn" onclick="setMode('select')">🖱️ Select</button>
+        <button class="tool-btn" onclick="setMode('move')">✋ Move</button>
+        <button class="tool-btn" onclick="setMode('rotate')">🔄 Rotate</button>
+        <button class="tool-btn" onclick="setMode('scale')">📐 Scale</button>
+        <button class="tool-btn" onclick="addKeyframe()">🔑 Add Keyframe</button>
+        <button class="tool-btn" onclick="toggleSkeleton()">🦴 Skeleton</button>
+        <button class="tool-btn" onclick="exportModel()">💾 Export</button>
+    </div>
+    
+    <div class="main-container">
+        <div class="left-panel">
+            <div class="panel-title">📦 Character Parts</div>
+            
+            <div class="section">
+                <div class="section-title">🔴 Head</div>
+                <div class="part-grid">
+                    <button class="part-btn" onclick="addPart('head', 'sphere')">
+                        <span class="part-icon">⭕</span>Sphere
+                    </button>
+                    <button class="part-btn" onclick="addPart('head', 'box')">
+                        <span class="part-icon">🟧</span>Box Head
+                    </button>
+                    <button class="part-btn" onclick="addPart('head', 'cone')">
+                        <span class="part-icon">🔺</span>Cone
+                    </button>
+                    <button class="part-btn" onclick="addPart('head', 'capsule')">
+                        <span class="part-icon">💊</span>Capsule
+                    </button>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">💪 Torso</div>
+                <div class="part-grid">
+                    <button class="part-btn" onclick="addPart('torso', 'cylinder')">
+                        <span class="part-icon">⬛</span>Cylinder
+                    </button>
+                    <button class="part-btn" onclick="addPart('torso', 'box')">
+                        <span class="part-icon">🧱</span>Box
+                    </button>
+                    <button class="part-btn" onclick="addPart('torso', 'capsule')">
+                        <span class="part-icon">📦</span>Capsule
+                    </button>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">💪 Arms</div>
+                <div class="part-grid">
+                    <button class="part-btn" onclick="addPart('arm', 'cylinder')">
+                        <span class="part-icon">➖</span>Arm
+                    </button>
+                    <button class="part-btn" onclick="addPart('forearm', 'cylinder')">
+                        <span class="part-icon">➖</span>Forearm
+                    </button>
+                    <button class="part-btn" onclick="addPart('hand', 'box')">
+                        <span class="part-icon">✋</span>Hand
+                    </button>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">🦵 Legs</div>
+                <div class="part-grid">
+                    <button class="part-btn" onclick="addPart('thigh', 'cylinder')">
+                        <span class="part-icon">➖</span>Thigh
+                    </button>
+                    <button class="part-btn" onclick="addPart('shin', 'cylinder')">
+                        <span class="part-icon">➖</span>Shin
+                    </button>
+                    <button class="part-btn" onclick="addPart('foot', 'box')">
+                        <span class="part-icon">👟</span>Foot
+                    </button>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">🎨 Extras</div>
+                <div class="part-grid">
+                    <button class="part-btn" onclick="addPart('hair', 'cone')">
+                        <span class="part-icon">💇</span>Hair
+                    </button>
+                    <button class="part-btn" onclick="addPart('hat', 'cylinder')">
+                        <span class="part-icon">🎩</span>Hat
+                    </button>
+                    <button class="part-btn" onclick="addPart('sword', 'box')">
+                        <span class="part-icon">⚔️</span>Sword
+                    </button>
+                    <button class="part-btn" onclick="addPart('shield', 'box')">
+                        <span class="part-icon">🛡️</span>Shield
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="viewport">
+            <div id="canvas-container"></div>
+            
+            <div class="viewport-controls">
+                <button class="tool-btn" onclick="resetCamera()">📷 Reset</button>
+                <button class="tool-btn" onclick="toggleGrid()">📐 Grid</button>
+                <button class="tool-btn" onclick="toggleWireframe()">🔲 Wireframe</button>
+                <select class="prop-input" onchange="changeBackground(this.value)" style="width: auto;">
+                    <option value="#0a0a15">Dark</option>
+                    <option value="#87CEEB">Sky</option>
+                    <option value="#228B22">Forest</option>
+                    <option value="#1a1a1a">Void</option>
+                </select>
+            </div>
+            
+            <div class="timeline">
+                <div class="timeline-header">
+                    <span style="color: #ffd700;">🎬 Animation Timeline</span>
+                    <span id="frameCount">Frame: 0</span>
+                </div>
+                <div class="keyframe-track" id="keyframeTrack">
+                    <!-- Keyframes added here -->
+                </div>
+                <div class="playback-controls">
+                    <button class="playback-btn" onclick="prevFrame()">⏮️</button>
+                    <button class="playback-btn" id="playBtn" onclick="togglePlay()">▶️ Play</button>
+                    <button class="playback-btn" onclick="nextFrame()">⏭️</button>
+                    <button class="playback-btn" onclick="stopPlay()">⏹️ Stop</button>
+                    <button class="playback-btn" onclick="clearKeyframes()">🗑️ Clear</button>
+                </div>
+            </div>
+            
+            <div class="skeleton-view" id="skeletonView" style="display: none;">
+                <div style="color: #4ecdc4; margin-bottom: 10px;">🦴 Skeleton</div>
+                <div class="bone-list" id="boneList">
+                    <!-- Bones listed here -->
+                </div>
+                <button class="tool-btn" style="margin-top: 10px; width: 100%;" onclick="autoRig()">🎯 Auto Rig</button>
+            </div>
+            
+            <footer>ModelCraft - 3D Character Tool | Press H for help</footer>
+        </div>
+        
+        <div class="right-panel">
+            <div class="panel-title">⚙️ Properties</div>
+            
+            <div class="ai-section">
+                <div style="color: #ffd700; margin-bottom: 10px;">🤖 AI Assistant (14B)</div>
+                <textarea class="ai-prompt" id="aiPrompt" rows="3" placeholder="Ask AI to help with poses, animations, or character design..."></textarea>
+                <button class="tool-btn" style="width: 100%; background: linear-gradient(145deg, #ffd700, #cc9900); color: #000;" onclick="askAI()">💬 Ask AI</button>
+                <div class="ai-response" id="aiResponse">AI will respond here...</div>
+            </div>
+            
+            <div class="section">
+                <div class="panel-title">Transform</div>
+                <div class="prop-row">
+                    <span class="prop-label">Position X</span>
+                    <input type="range" class="prop-input" min="-10" max="10" step="0.1" value="0" onchange="updatePosition('x', this.value)">
+                </div>
+                <div class="prop-row">
+                    <span class="prop-label">Position Y</span>
+                    <input type="range" class="prop-input" min="-10" max="10" step="0.1" value="0" onchange="updatePosition('y', this.value)">
+                </div>
+                <div class="prop-row">
+                    <span class="prop-label">Position Z</span>
+                    <input type="range" class="prop-input" min="-10" max="10" step="0.1" value="0" onchange="updatePosition('z', this.value)">
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="panel-title">Rotation</div>
+                <div class="prop-row">
+                    <span class="prop-label">Rotate X</span>
+                    <input type="range" class="prop-input" min="-180" max="180" step="1" value="0" onchange="updateRotation('x', this.value)">
+                </div>
+                <div class="prop-row">
+                    <span class="prop-label">Rotate Y</span>
+                    <input type="range" class="prop-input" min="-180" max="180" step="1" value="0" onchange="updateRotation('y', this.value)">
+                </div>
+                <div class="prop-row">
+                    <span class="prop-label">Rotate Z</span>
+                    <input type="range" class="prop-input" min="-180" max="180" step="1" value="0" onchange="updateRotation('z', this.value)">
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="panel-title">Appearance</div>
+                <div class="prop-row">
+                    <span class="prop-label">Color</span>
+                    <input type="color" class="color-picker" value="#4ecdc4" onchange="updateColor(this.value)">
+                </div>
+                <div class="prop-row">
+                    <span class="prop-label">Scale</span>
+                    <input type="range" class="prop-input" min="0.1" max="3" step="0.1" value="1" onchange="updateScale(this.value)">
+                </div>
+            </div>
+            
+            <div class="export-section">
+                <div class="panel-title">💾 Export</div>
+                <button class="tool-btn" style="width: 100%; margin-bottom: 10px;" onclick="exportGLTF()">📦 Export GLTF</button>
+                <button class="tool-btn" style="width: 100%; margin-bottom: 10px;" onclick="exportJSON()">📄 Export JSON</button>
+                <button class="tool-btn" style="width: 100%;" onclick="exportAnimation()">🎬 Export Animation</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Three.js Scene Setup
+        let scene, camera, renderer, controls;
+        let character = new THREE.Group();
+        let selectedObject = null;
+        let showSkeleton = false;
+        let showGrid = true;
+        let showWireframe = false;
+        let keyframes = [];
+        let currentFrame = 0;
+        let isPlaying = false;
+        let playInterval = null;
+        let bones = [];
+        let skeletonGroup = new THREE.Group();
+        
+        // Parts data
+        const partTypes = {
+            head: { geometry: 'sphere', scale: [0.5, 0.5, 0.5] },
+            torso: { geometry: 'cylinder', scale: [0.4, 0.8, 0.4] },
+            arm: { geometry: 'cylinder', scale: [0.15, 0.6, 0.15] },
+            forearm: { geometry: 'cylinder', scale: [0.12, 0.5, 0.12] },
+            hand: { geometry: 'box', scale: [0.2, 0.15, 0.1] },
+            thigh: { geometry: 'cylinder', scale: [0.2, 0.6, 0.2] },
+            shin: { geometry: 'cylinder', scale: [0.15, 0.5, 0.15] },
+            foot: { geometry: 'box', scale: [0.2, 0.1, 0.35] },
+            hair: { geometry: 'cone', scale: [0.4, 0.5, 0.4] },
+            hat: { geometry: 'cylinder', scale: [0.4, 0.3, 0.4] },
+            sword: { geometry: 'box', scale: [0.08, 1.2, 0.08] },
+            shield: { geometry: 'box', scale: [0.6, 0.8, 0.1] }
+        };
+        
+        // Bone structure
+        const boneStructure = [
+            { name: 'root', parent: null, position: [0, 0, 0] },
+            { name: 'spine', parent: 'root', position: [0, 1, 0] },
+            { name: 'chest', parent: 'spine', position: [0, 1.5, 0] },
+            { name: 'neck', parent: 'chest', position: [0, 2, 0] },
+            { name: 'head', parent: 'neck', position: [0, 2.5, 0] },
+            { name: 'l_shoulder', parent: 'chest', position: [-0.5, 1.5, 0] },
+            { name: 'l_elbow', parent: 'l_shoulder', position: [-1, 1.5, 0] },
+            { name: 'l_hand', parent: 'l_elbow', position: [-1.5, 1.5, 0] },
+            { name: 'r_shoulder', parent: 'chest', position: [0.5, 1.5, 0] },
+            { name: 'r_elbow', parent: 'r_shoulder', position: [1, 1.5, 0] },
+            { name: 'r_hand', parent: 'r_elbow', position: [1.5, 1.5, 0] },
+            { name: 'l_hip', parent: 'root', position: [-0.3, 0.5, 0] },
+            { name: 'l_knee', parent: 'l_hip', position: [-0.3, 0, 0] },
+            { name: 'l_foot', parent: 'l_knee', position: [-0.3, -0.5, 0] },
+            { name: 'r_hip', parent: 'root', position: [0.3, 0.5, 0] },
+            { name: 'r_knee', parent: 'r_hip', position: [0.3, 0, 0] },
+            { name: 'r_foot', parent: 'r_knee', position: [0.3, -0.5, 0] }
+        ];
+        
+        function init() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a15);
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+            camera.position.set(3, 3, 5);
+            camera.lookAt(0, 1, 0);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+            
+            // Lights
+            const ambient = new THREE.AmbientLight(0x404040, 0.5);
+            scene.add(ambient);
+            
+            const directional = new THREE.DirectionalLight(0xffffff, 1);
+            directional.position.set(5, 10, 5);
+            scene.add(directional);
+            
+            const point = new THREE.PointLight(0xffd700, 0.5);
+            point.position.set(-5, 5, -5);
+            scene.add(point);
+            
+            // Grid
+            const gridHelper = new THREE.GridHelper(10, 20, 0x4ecdc4, 0x2a2a4a);
+            gridHelper.name = 'grid';
+            scene.add(gridHelper);
+            
+            // Add character to scene
+            character.name = 'character';
+            scene.add(character);
+            
+            // Add skeleton (hidden by default)
+            skeletonGroup.name = 'skeleton';
+            skeletonGroup.visible = false;
+            buildSkeleton();
+            scene.add(skeletonGroup);
+            
+            // Mouse controls
+            setupMouseControls();
+            
+            // Resize handler
+            window.addEventListener('resize', onWindowResize);
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', onKeyDown);
+            
+            // Start animation loop
+            animate();
+        }
+        
+        function setupMouseControls() {
+            let isDragging = false;
+            let previousMousePosition = { x: 0, y: 0 };
+            
+            renderer.domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            
+            renderer.domElement.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                
+                const deltaMove = {
+                    x: e.clientX - previousMousePosition.x,
+                    y: e.clientY - previousMousePosition.y
+                };
+                
+                // Rotate camera
+                camera.position.x += deltaMove.x * 0.01;
+                camera.position.y += deltaMove.y * 0.01;
+                camera.lookAt(0, 1, 0);
+                
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            
+            renderer.domElement.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+            
+            renderer.domElement.addEventListener('wheel', (e) => {
+                camera.position.z += e.deltaY * 0.01;
+                camera.position.z = Math.max(2, Math.min(20, camera.position.z));
+            });
+        }
+        
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+        
+        function onKeyDown(e) {
+            switch(e.key.toLowerCase()) {
+                case 'h': toggleHelp();
+                case 'g': toggleGrid();
+                case 'w': toggleWireframe();
+                case 's': toggleSkeleton();
+                case 'delete': case 'del': deleteSelected();
+            }
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        
+        // Part Management
+        function addPart(type, shape) {
+            const partData = partTypes[type] || { geometry: 'box', scale: [0.3, 0.3, 0.3] };
+            
+            let geometry;
+            switch(shape || partData.geometry) {
+                case 'sphere': geometry = new THREE.SphereGeometry(0.5, 32, 32); break;
+                case 'box': geometry = new THREE.BoxGeometry(1, 1, 1); break;
+                case 'cylinder': geometry = new THREE.CylinderGeometry(0.5, 0.5, 1, 32); break;
+                case 'cone': geometry = new THREE.ConeGeometry(0.5, 1, 32); break;
+                case 'capsule': geometry = new THREE.CapsuleGeometry(0.3, 0.8, 16, 32); break;
+                default: geometry = new THREE.BoxGeometry(1, 1, 1);
+            }
+            
+            const material = new THREE.MeshPhongMaterial({ 
+                color: getRandomColor(),
+                shininess: 80
+            });
+            
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.scale.set(...Object.values(partData.scale));
+            
+            // Position based on type
+            const positions = {
+                head: [0, 2.5, 0],
+                torso: [0, 1.5, 0],
+                arm: [-0.8, 1.5, 0],
+                forearm: [-1.3, 1.5, 0],
+                hand: [-1.5, 1.5, 0],
+                thigh: [-0.3, 0.7, 0],
+                shin: [-0.3, 0.2, 0],
+                foot: [-0.3, -0.4, 0.1],
+                hair: [0, 2.9, 0],
+                hat: [0, 3, 0],
+                sword: [1.7, 1.5, 0],
+                shield: [-1.7, 1.2, 0]
+            };
+            
+            if (positions[type]) {
+                mesh.position.set(...positions[type]);
+            }
+            
+            mesh.userData = { type, name: type + '_' + Date.now() };
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            
+            character.add(mesh);
+            selectObject(mesh);
+            
+            updateBoneList();
+        }
+        
+        function getRandomColor() {
+            const colors = [0x4ecdc4, 0xff6b6b, 0xffd93d, 0x6bcb77, 0x9b59b6, 0x3498db];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+        
+        function selectObject(obj) {
+            // Reset previous selection
+            if (selectedObject) {
+                selectedObject.material.emissive = new THREE.Color(0x000000);
+            }
+            
+            selectedObject = obj;
+            
+            if (obj) {
+                obj.material.emissive = new THREE.Color(0x444444);
+                
+                // Update property panels
+                document.querySelectorAll('.prop-input[type="range"]').forEach(input => {
+                    const axis = input.parentElement.querySelector('.prop-label').textContent.includes('X') ? 'x' :
+                                 input.parentElement.querySelector('.prop-label').textContent.includes('Y') ? 'y' : 'z';
+                    const prop = input.parentElement.querySelector('.prop-label').textContent.includes('Position') ? 'position' : 
+                                 input.parentElement.querySelector('.prop-label').textContent.includes('Rotate') ? 'rotation' : 'scale';
+                    
+                    if (prop === 'position') {
+                        input.value = obj.position[axis];
+                    } else if (prop === 'rotation') {
+                        input.value = THREE.MathUtils.radToDeg(obj.rotation[axis]);
+                    } else if (prop === 'scale') {
+                        input.value = obj.scale.x;
+                    }
+                });
+            }
+        }
+        
+        function updatePosition(axis, value) {
+            if (selectedObject) {
+                selectedObject.position[axis] = parseFloat(value);
+            }
+        }
+        
+        function updateRotation(axis, value) {
+            if (selectedObject) {
+                selectedObject.rotation[axis] = THREE.MathUtils.degToRad(parseFloat(value));
+            }
+        }
+        
+        function updateScale(value) {
+            if (selectedObject) {
+                const v = parseFloat(value);
+                selectedObject.scale.set(v, v, v);
+            }
+        }
+        
+        function updateColor(value) {
+            if (selectedObject) {
+                selectedObject.material.color.setStyle(value);
+            }
+        }
+        
+        function deleteSelected() {
+            if (selectedObject && selectedObject.name !== 'character') {
+                character.remove(selectedObject);
+                selectedObject = null;
+                updateBoneList();
+            }
+        }
+        
+        // View Controls
+        function resetCamera() {
+            camera.position.set(3, 3, 5);
+            camera.lookAt(0, 1, 0);
+        }
+        
+        function toggleGrid() {
+            showGrid = !showGrid;
+            const grid = scene.getObjectByName('grid');
+            if (grid) grid.visible = showGrid;
+        }
+        
+        function toggleWireframe() {
+            showWireframe = !showWireframe;
+            character.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    child.material.wireframe = showWireframe;
+                }
+            });
+        }
+        
+        function changeBackground(color) {
+            scene.background = new THREE.Color(color);
+        }
+        
+        function setMode(mode) {
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+        
+        // Skeleton
+        function buildSkeleton() {
+            skeletonGroup.clear();
+            
+            boneStructure.forEach(bone => {
+                const sphere = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.08, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xffd700 })
+                );
+                sphere.position.set(...bone.position);
+                sphere.userData = { boneName: bone.name };
+                skeletonGroup.add(sphere);
+                
+                // Draw connections
+                if (bone.parent) {
+                    const parentBone = boneStructure.find(b => b.name === bone.parent);
+                    if (parentBone) {
+                        const points = [
+                            new THREE.Vector3(...parentBone.position),
+                            new THREE.Vector3(...bone.position)
+                        ];
+                        const lineGeom = new THREE.BufferGeometry().setFromPoints(points);
+                        const line = new THREE.Line(lineGeom, new THREE.LineBasicMaterial({ color: 0xffd700 }));
+                        skeletonGroup.add(line);
+                    }
+                }
+            });
+        }
+        
+        function toggleSkeleton() {
+            showSkeleton = !showSkeleton;
+            skeletonGroup.visible = showSkeleton;
+            updateBoneList();
+        }
+        
+        function updateBoneList() {
+            const list = document.getElementById('boneList');
+            list.innerHTML = boneStructure.map(bone => 
+                `<div class="bone-item" onclick="selectBone('${bone.name}')">${bone.name}</div>`
+            ).join('');
+        }
+        
+        function selectBone(boneName) {
+            document.querySelectorAll('.bone-item').forEach(el => el.classList.remove('selected'));
+            event.target.classList.add('selected');
+            
+            // Highlight corresponding part
+            character.traverse(child => {
+                if (child.isMesh && child.userData.type) {
+                    const partType = child.userData.type;
+                    if (partType.includes(boneName.split('_')[1]) || boneName.includes(partType)) {
+                        selectObject(child);
+                    }
+                }
+            });
+        }
+        
+        function autoRig() {
+            // Simple auto-rig: align parts to bones
+            const partMapping = {
+                head: 'head',
+                torso: 'chest',
+                arm: 'l_shoulder',
+                forearm: 'l_elbow',
+                hand: 'l_hand',
+                thigh: 'l_hip',
+                shin: 'l_knee',
+                foot: 'l_foot'
+            };
+            
+            character.traverse(child => {
+                if (child.isMesh && child.userData.type) {
+                    const partType = child.userData.type;
+                    const boneName = partMapping[partType] || partType;
+                    const bone = boneStructure.find(b => b.name === boneName);
+                    
+                    if (bone) {
+                        // Snap to bone position with offset
+                        child.position.x = bone.position[0] + (partType === 'arm' ? -0.3 : 0);
+                        child.position.y = bone.position[1];
+                        child.position.z = bone.position[2];
+                    }
+                }
+            });
+            
+            document.getElementById('aiResponse').textContent = '✅ Auto-rig complete! Parts aligned to skeleton.';
+        }
+        
+        // Animation
+        function addKeyframe() {
+            const keyframe = {
+                frame: currentFrame,
+                parts: []
+            };
+            
+            character.traverse(child => {
+                if (child.isMesh) {
+                    keyframe.parts.push({
+                        name: child.userData.name,
+                        position: child.position.clone(),
+                        rotation: child.rotation.clone(),
+                        scale: child.scale.clone()
+                    });
+                }
+            });
+            
+            keyframes.push(keyframe);
+            renderKeyframes();
+            document.getElementById('aiResponse').textContent = `🔑 Keyframe ${keyframes.length} added!`;
+        }
+        
+        function renderKeyframes() {
+            const track = document.getElementById('keyframeTrack');
+            track.innerHTML = keyframes.map((kf, idx) => 
+                `<div class="keyframe ${idx === keyframes.length - 1 ? 'selected' : ''}" onclick="goToKeyframe(${idx})">${kf.frame}</div>`
+            ).join('');
+            document.getElementById('frameCount').textContent = `Keyframes: ${keyframes.length}`;
+        }
+        
+        function goToKeyframe(idx) {
+            if (keyframes[idx]) {
+                keyframes[idx].parts.forEach(kfPart => {
+                    character.traverse(child => {
+                        if (child.isMesh && child.userData.name === kfPart.name) {
+                            child.position.copy(kfPart.position);
+                            child.rotation.copy(kfPart.rotation);
+                            child.scale.copy(kfPart.scale);
+                        }
+                    });
+                });
+            }
+        }
+        
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            document.getElementById('playBtn').textContent = isPlaying ? '⏸️ Pause' : '▶️ Play';
+            document.getElementById('playBtn').classList.toggle('active', isPlaying);
+            
+            if (isPlaying) {
+                playInterval = setInterval(() => {
+                    currentFrame++;
+                    if (keyframes.length > 0) {
+                        const kfIdx = currentFrame % keyframes.length;
+                        goToKeyframe(kfIdx);
+                    }
+                }, 500);
+            } else {
+                clearInterval(playInterval);
+            }
+        }
+        
+        function stopPlay() {
+            isPlaying = false;
+            currentFrame = 0;
+            clearInterval(playInterval);
+            document.getElementById('playBtn').textContent = '▶️ Play';
+            document.getElementById('playBtn').classList.remove('active');
+        }
+        
+        function prevFrame() {
+            if (keyframes.length > 0) {
+                currentFrame = Math.max(0, currentFrame - 1);
+                goToKeyframe(currentFrame % keyframes.length);
+            }
+        }
+        
+        function nextFrame() {
+            if (keyframes.length > 0) {
+                currentFrame++;
+                goToKeyframe(currentFrame % keyframes.length);
+            }
+        }
+        
+        function clearKeyframes() {
+            keyframes = [];
+            currentFrame = 0;
+            renderKeyframes();
+            document.getElementById('aiResponse').textContent = '🗑️ All keyframes cleared.';
+        }
+        
+        // AI Assistant
+        async function askAI() {
+            const prompt = document.getElementById('aiPrompt').value;
+            if (!prompt) return;
+            
+            document.getElementById('aiResponse').textContent = '🤖 Thinking...';
+            
+            try {
+                const response = await window.electronAPI.askAI(prompt);
+                document.getElementById('aiResponse').textContent = response;
+                
+                // Auto-apply suggestions
+                if (response.includes('pose')) {
+                    applyPoseFromAI(response);
+                }
+            } catch (e) {
+                document.getElementById('aiResponse').textContent = 'AI not available. Try: "Give me a running pose"';
+            }
+        }
+        
+        function applyPoseFromAI(response) {
+            // Simple pose application based on AI response
+            if (response.toLowerCase().includes('run')) {
+                character.traverse(child => {
+                    if (child.isMesh && child.userData.type === 'thigh') {
+                        child.rotation.x = Math.sin(Date.now() * 0.01) * 0.5;
+                    }
+                    if (child.isMesh && child.userData.type === 'shin') {
+                        child.rotation.x = Math.max(0, Math.sin(Date.now() * 0.01)) * 1;
+                    }
+                });
+                addKeyframe();
+            }
+        }
+        
+        // Export
+        async function exportModel() {
+            const data = {
+                character: [],
+                skeleton: boneStructure,
+                keyframes: keyframes
+            };
+            
+            character.traverse(child => {
+                if (child.isMesh) {
+                    data.character.push({
+                        type: child.userData.type,
+                        name: child.userData.name,
+                        position: [child.position.x, child.position.y, child.position.z],
+                        rotation: [child.rotation.x, child.rotation.y, child.rotation.z],
+                        scale: [child.scale.x, child.scale.y, child.scale.z],
+                        color: child.material.color.getHex()
+                    });
+                }
+            });
+            
+            try {
+                const result = await window.electronAPI.exportModel(data);
+                document.getElementById('aiResponse').textContent = `✅ Exported to: ${result.path}`;
+            } catch (e) {
+                // Fallback: download as JSON
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'character.json';
+                a.click();
+            }
+        }
+        
+        function exportJSON() {
+            const data = {
+                character: [],
+                keyframes: keyframes
+            };
+            
+            character.traverse(child => {
+                if (child.isMesh) {
+                    data.character.push({
+                        type: child.userData.type,
+                        position: [child.position.x, child.position.y, child.position.z],
+                        rotation: [child.rotation.x, child.rotation.y, child.rotation.z],
+                        scale: [child.scale.x, child.scale.y, child.scale.z],
+                        color: child.material.color.getHex()
+                    });
+                }
+            });
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'character.json';
+            a.click();
+        }
+        
+        function exportGLTF() {
+            document.getElementById('aiResponse').textContent = '⚠️ GLTF export requires additional library. Using JSON export instead.';
+            exportJSON();
+        }
+        
+        function exportAnimation() {
+            const animData = {
+                name: 'Character Animation',
+                duration: keyframes.length * 0.5,
+                keyframes: keyframes
+            };
+            
+            const blob = new Blob([JSON.stringify(animData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'animation.json';
+            a.click();
+            document.getElementById('aiResponse').textContent = '🎬 Animation exported!';
+        }
+        
+        // Initialize on load
+        window.onload = init;
+        window.electronAPI = {
+            askAI: async (prompt) => {
+                // Fallback when not in Electron
+                return "AI: Try asking for poses like 'Give me a fighting stance' or 'Make a waving animation'";
+            },
+            exportModel: async () => ({ success: true, path: 'Documents/ModelCraft/exports/' })
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "modelcraft",
+  "version": "1.0.0",
+  "description": "3D Character Modeling & Animation Tool with AI Assistance",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "dependencies": {
+    "three": "^0.160.0",
+    "electron": "^28.0.0"
+  },
+  "author": "Circus Team"
+}
